@@ -307,6 +307,8 @@ tbody tr{cursor:pointer}
     <button class="vbtn" id="bl" onclick="sv('l')" title="Lista">≡</button>
   </div>
   <button class="btn btn-g btn-sm" onclick="exportData()" title="Backup JSON">💾</button>
+  <input class="hid" id="importFile" type="file" accept="application/json,.json" onchange="importData(event)">
+  <button class="btn btn-g btn-sm" onclick="document.getElementById('importFile').click()" title="Restaurar backup JSON">↥</button>
   <button class="btn btn-g btn-sm" onclick="openCM()">⚙ Columnas</button>
   <button class="btn btn-lead" onclick="openLead(null)">⚡ Nuevo Lead</button>
 </div>
@@ -600,6 +602,43 @@ function exportData(){
   const a=document.createElement('a');
   a.href=url;a.download=`crm-backup-${todayStr()}.json`;
   a.click();URL.revokeObjectURL(url);
+}
+async function importData(e){
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  try{
+    const raw=await file.text();
+    const data=JSON.parse(raw);
+    const importedContacts=Array.isArray(data)?data:Array.isArray(data.contacts)?data.contacts:null;
+    if(!importedContacts)throw new Error('Formato no reconocido');
+
+    const importedColumns=Array.isArray(data.columns)&&data.columns.length?data.columns:null;
+    const nextColumns=(importedColumns||columns||DEFAULT_COLS)
+      .filter(c=>c&&c.id&&c.name)
+      .map(c=>({id:String(c.id),name:String(c.name),color:c.color||'#6366F1',pct:Number.isFinite(+c.pct)?+c.pct:0}));
+    if(!nextColumns.length)throw new Error('El backup no tiene columnas válidas');
+
+    const validStages=new Set(nextColumns.map(c=>c.id));
+    const nextContacts=importedContacts.map(rawContact=>{
+      const c=migrateContact({...rawContact});
+      if(!c.id)c.id=uid();
+      c.name=(c.name||'Sin nombre').trim();
+      if(!validStages.has(c.stage))c.stage=nextColumns[0].id;
+      return c;
+    });
+
+    const msg=`Esto reemplazará los datos actuales por ${nextContacts.length} leads y ${nextColumns.length} columnas del backup "${file.name}".\n\nAntes de seguir, exporta un backup si quieres conservar lo que hay ahora.`;
+    if(!confirm(msg))return;
+    contacts=nextContacts;
+    columns=nextColumns;
+    save();ra();
+    alert('Backup importado correctamente.');
+  }catch(err){
+    alert('No se pudo importar el backup. Revisa que sea un JSON exportado desde este CRM.');
+    console.error('Import',err);
+  }finally{
+    e.target.value='';
+  }
 }
 
 // ══ UTILS ══

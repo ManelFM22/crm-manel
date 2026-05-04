@@ -1,0 +1,43 @@
+# Local CRM
+
+Simple offline CRM prototype for consulting leads.
+
+## Current State
+
+- `CRM/crm.html` is the active app.
+- Data is stored in the browser with `localStorage`.
+- Backups can be exported and restored as JSON.
+- The app works locally by opening the HTML file in a browser.
+
+## Important Product Decisions
+
+### Local single-user mode
+
+Best when one person uses the CRM on one computer.
+
+- simpler to install
+- cheaper to maintain
+- private by default
+- no server required
+- no automatic sync between computers
+
+### Multi-user / multi-computer mode
+
+Needed when several people need to share the same leads from different computers or locations.
+
+- requires a shared database or cloud sync
+- needs users, permissions, conflict handling, and backups
+- more expensive to build and maintain
+- better for teams
+
+## Near-Term Upgrade Path
+
+1. Stabilize the current HTML app with import/export and clearer backup behavior.
+2. Split the app into a maintainable project structure.
+3. Move storage from `localStorage` to a stronger local database.
+4. Package it for Windows and macOS.
+5. Add CSV import/export when customers need it.
+
+## Notes
+
+The number of folders is not what makes this serious. The important parts are reliable data storage, backup/restore, packaging, and a clear install story.
