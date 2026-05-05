@@ -4,10 +4,29 @@ Simple offline CRM prototype for consulting leads.
 
 ## Current State
 
-- `CRM/crm.html` is the active app.
-- Data is stored in the browser with `localStorage`.
+- `app/index.html` is the active app.
+- `CRM/crm.html` is preserved as the original single-file prototype.
+- Data is stored locally in the browser with IndexedDB, with a legacy `localStorage` fallback.
 - Backups can be exported and restored as JSON.
-- The app works locally by opening the HTML file in a browser.
+- The app runs locally with a tiny Node server.
+
+## Run Locally
+
+```bash
+npm run dev
+```
+
+Then open:
+
+```txt
+http://localhost:4173
+```
+
+## Check Files
+
+```bash
+npm run check
+```
 
 ## Important Product Decisions
 

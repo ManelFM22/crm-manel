@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM Manel · Local</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<div class="hdr">
+  <div class="logo" id="appLogo">CRM<em>·</em></div>
+  <input class="s-in" type="text" id="si" placeholder="Buscar..." oninput="ra()">
+  <select class="f-sel" id="rf" onchange="ra()"><option value="">Todos los roles</option></select>
+  <select class="f-sel" id="sf" onchange="ra()">
+    <option value="">Todas las fuentes</option>
+    <option>linkedin</option><option>referido</option><option>amigo</option>
+    <option>evento</option><option>contenido</option><option>web</option><option>otro</option>
+  </select>
+  <select class="f-sel" id="cf" onchange="ra()"><option value="">Todas las empresas</option></select>
+  <button class="btn btn-g btn-sm hid" id="clrBtn" onclick="clrF()">✕ Limpiar</button>
+  <div class="sp"></div>
+  <div class="vtog">
+    <button class="vbtn on" id="bk" onclick="sv('k')" title="Kanban">⊞</button>
+    <button class="vbtn" id="bl" onclick="sv('l')" title="Lista">≡</button>
+  </div>
+  <button class="btn btn-g btn-sm" onclick="exportData()" title="Backup JSON">💾</button>
+  <input class="hid" id="importFile" type="file" accept="application/json,.json" onchange="importData(event)">
+  <button class="btn btn-g btn-sm" onclick="document.getElementById('importFile').click()" title="Restaurar backup JSON">↥</button>
+  <button class="btn btn-g btn-sm" onclick="openCM()">⚙ Columnas</button>
+  <button class="btn btn-lead" onclick="openLead(null)">⚡ Nuevo Lead</button>
+</div>
+
+<!-- ══ STATS ══ -->
+<div class="stats" id="sb"></div>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+  <div class="kanban-wrap" id="kv"></div>
+  <div class="list-wrap hid" id="lv"></div>
+</div>
+
+<!-- ══ DATALISTS (for autocomplete inputs) ══ -->
+<datalist id="dl-role"></datalist>
+<datalist id="dl-sector"></datalist>
+<datalist id="dl-size"></datalist>
+<datalist id="dl-lang"></datalist>
+
+<!-- ══════════════════════════════════════
+     LEAD PAGE — create + edit unified
+══════════════════════════════════════ -->
+<div class="lead-page hid" id="leadPage">
+  <div class="ltop">
+    <button class="btn btn-ok btn-sm" id="saveBtn" onclick="saveAndClose()">✓ <span id="saveLabel">Guardar e ir a kanban</span></button>
+    <button class="btn btn-g btn-sm" onclick="cancelLead()"><span id="cancelLabel">Volver sin cambios</span></button>
+
+    <div class="ltop-title">
+      <strong id="ltopMode">Nuevo lead</strong>
+      <span class="ltop-sub" id="ltopSub"></span>
+    </div>
+
+    <div class="sp"></div>
+
+    <div class="stage-pill-wrap" id="stageSelWrap"></div>
+    <button class="btn btn-d btn-sm hid" id="delLeadBtn" onclick="deleteLead()">Eliminar</button>
+  </div>
+
+  <div class="lgrid">
+    <!-- COL 1: IDENTIDAD + CONTACTO -->
+    <div class="lcol">
+      <div class="sec">
+        <div class="sec-title">
+          <span>Identidad</span>
+          <span class="created-info" id="createdInfo"></span>
+        </div>
+        <div class="lrow">
+          <label>Nombre completo *</label>
+          <input id="lN" placeholder="Carlos Ramírez Gomis" oninput="upd('name',this.value)">
+        </div>
+        <div class="lrow co-wrap">
+          <label>Empresa</label>
+          <input id="lCo" placeholder="Zoho España" oninput="updCo(this.value)" onfocus="updCo(this.value)" onblur="setTimeout(()=>hideSug(),180)" autocomplete="off">
+          <div class="co-sug" id="coSug"></div>
+        </div>
+        <div class="lg2">
+          <div class="lrow">
+            <label>Rol</label>
+            <input id="lR" list="dl-role" placeholder="founder, CEO, CFO..." oninput="upd('role',this.value)">
+          </div>
+          <div class="lrow">
+            <label>Sector</label>
+            <input id="lSec" list="dl-sector" placeholder="SaaS / Tech, Consultoría..." oninput="upd('sector',this.value)">
+          </div>
+        </div>
+        <div class="lg2">
+          <div class="lrow">
+            <label>Tamaño empresa</label>
+            <input id="lSz" list="dl-size" placeholder="2–10, 11–50..." oninput="upd('companySize',this.value)">
+          </div>
+          <div class="lrow">
+            <label>Idioma</label>
+            <input id="lLang" list="dl-lang" placeholder="Español, Inglés..." oninput="upd('language',this.value)">
+          </div>
+        </div>
+        <div class="lrow">
+          <label>País / Ciudad</label>
+          <input id="lLoc" placeholder="Madrid, España" oninput="upd('location',this.value)">
+        </div>
+        <div class="lrow">
+          <label>URL LinkedIn</label>
+          <input id="lLI" placeholder="https://linkedin.com/in/..." type="url" oninput="upd('linkedin',this.value)">
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Contacto directo</div>
+        <div class="lrow">
+          <label>Emails</label>
+          <div class="mf-group" id="emailsGroup"></div>
+        </div>
+        <div class="lrow">
+          <label>Teléfonos</label>
+          <div class="mf-group" id="phonesGroup"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COL 2: FUENTE + VALORACIÓN + TAREAS -->
+    <div class="lcol">
+      <div class="sec">
+        <div class="sec-title">Fuente</div>
+        <div class="lrow">
+          <label>¿De dónde viene?</label>
+          <div class="src-chips" id="srcChips"></div>
+        </div>
+        <div class="lrow">
+          <label>Referido por (si aplica)</label>
+          <input id="lRef" placeholder="Nombre de quien lo refirió" oninput="upd('referredBy',this.value)">
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Valoración</div>
+        <div class="lrow">
+          <label>Nivel de interés (1–5)</label>
+          <div class="stars" id="starsEl"></div>
+        </div>
+        <div class="lrow">
+          <label>¿Por qué es interesante? (hook)</label>
+          <textarea id="lWhy" placeholder="Dolor detectado, contexto, timing..." oninput="upd('why',this.value)"></textarea>
+        </div>
+        <div class="lrow">
+          <label>Primer mensaje / nota enviada</label>
+          <textarea id="lMsg" placeholder="El mensaje o plan de primer contacto..." oninput="upd('firstMsg',this.value)"></textarea>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Tareas pendientes</div>
+        <div class="tasks-container">
+          <div class="task-add-row">
+            <input id="newTaskText" type="text" placeholder="¿Qué hay que hacer?" onkeydown="if(event.key==='Enter')addTask()">
+            <input id="newTaskDate" type="date">
+            <button class="task-add-btn" onclick="addTask()">+</button>
+          </div>
+          <div class="tasks-list" id="tasksList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COL 3: NOTAS -->
+    <div class="lcol lcol-notes">
+      <div class="sec-title">Notas · customer journey</div>
+      <div class="note-add">
+        <input class="note-title-in" id="newNoteTitle" type="text" placeholder="Título (opcional, aparece en negrita)">
+        <textarea id="newNote" placeholder="Escribe una nota... (Ctrl+Enter para guardar)" onkeydown="if(event.ctrlKey&&event.key==='Enter')addNote()"></textarea>
+        <button class="btn btn-p btn-sm note-add-btn" onclick="addNote()">+ Añadir nota</button>
+      </div>
+      <div class="notes-list" id="notesList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Columns modal ══ -->
+<div class="ovl hid" id="colsMod" onclick="hoc(event,'colsMod')">
+  <div class="modal">
+    <div class="m-hdr">
+      <div class="m-ttl">Columnas kanban</div>
+      <button class="m-cls" onclick="cm('colsMod')">×</button>
+    </div>
+    <div id="clst"></div>
+    <button class="btn btn-g btn-sm" style="width:100%;margin-top:5px" onclick="addCol()">+ Añadir columna</button>
+    <div style="margin-top:14px;display:flex;gap:7px;justify-content:flex-end">
+      <button class="btn btn-g" onclick="cm('colsMod')">Cancelar</button>
+      <button class="btn btn-p" onclick="saveCols()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Confirm dialog (discard changes) ══ -->
+<div class="ovl hid" id="confirmDialog">
+  <div class="modal" style="max-width:420px">
+    <div style="font-size:15px;font-weight:600;margin-bottom:8px">Descartar cambios</div>
+    <div style="font-size:13px;color:var(--muted2);margin-bottom:20px;line-height:1.5">
+      Tienes cambios sin guardar. ¿Seguro que quieres volver al kanban y perderlos?
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-g" onclick="cm('confirmDialog')">No, seguir editando</button>
+      <button class="btn btn-d" onclick="confirmDiscard()">Sí, descartar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MF Portal (hover popover + copy toast) ══ -->
+<div id="mfPortal" class="mf-portal" onmouseenter="mfPortalEnter()" onmouseleave="mfPortalLeave()"></div>
+<div id="mfToast" class="mf-toast-global">¡Copiado!</div>
+
+<script src="./config.js"></script>
+<script src="./app.js" defer></script>
+</body>
+</html>
